@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101318">
+<title>Cellairis | Diagnóstico</title>
+<style>
+:root{color-scheme:dark;--bg:#101318;--panel:#1a2029;--panel2:#222a35;--line:#303a48;--txt:#f4f6f8;--muted:#aab4c2;--green:#20b879;--red:#e45b64;--yellow:#e6b84b;--blue:#5a9cf5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:16px 18px;background:#151a21;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.brand{font-size:12px;letter-spacing:.18em;color:var(--muted);font-weight:800}.headrow{display:flex;justify-content:space-between;align-items:center;gap:12px}h1{font-size:20px;margin:3px 0 0}.progress{height:6px;background:#303a48;border-radius:20px;margin-top:13px;overflow:hidden}.bar{height:100%;width:0;background:var(--green);transition:width .2s}
+main{max-width:760px;margin:auto;padding:16px 14px 110px}.intro{color:var(--muted);font-size:14px;margin:0 0 14px}
+.nav{display:flex;gap:7px;overflow:auto;padding:4px 0 12px}.nav button{white-space:nowrap;padding:9px 12px;font-size:13px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 13px}
+h2{font-size:19px;margin:0 0 6px}.desc{color:var(--muted);font-size:14px;margin:0 0 14px}
+button,select{font:inherit;color:var(--txt);background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:11px 13px;cursor:pointer}
+button:active{transform:scale(.985)}button.primary{background:var(--blue);border-color:var(--blue);color:#07111f;font-weight:750}button.good{background:#164b39;border-color:#237958}button.bad{background:#54272c;border-color:#843940}button.warn{background:#4c3b18;border-color:#806323}
+button:disabled{opacity:.45;cursor:not-allowed}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.small{font-size:12px;color:var(--muted)}.status{display:inline-block;border-radius:20px;padding:4px 9px;font-size:12px;background:var(--panel2);color:var(--muted)}.status.ok{background:#164b39;color:#a9f1d0}.status.fail{background:#54272c;color:#ffc0c4}.status.pending{background:#4c3b18;color:#ffe2a0}
+.testgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;touch-action:none;user-select:none;-webkit-user-select:none}
+.cell{aspect-ratio:1;border-radius:4px;background:#303a48;border:1px solid #465263;pointer-events:none}.cell.hit{background:var(--green);border-color:#8be8c1}
+.touchbox{background:#080b0f;border:1px solid var(--line);border-radius:12px;padding:7px}
+.screen{height:220px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;text-align:center}
+video{width:100%;max-height:340px;background:#050608;border-radius:12px;display:block}audio{width:100%;margin-top:10px}
+.swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}.swatch{height:72px;border-radius:9px;border:1px solid #ffffff30}
+input[type=range]{width:100%}.resultline{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.resultline:last-child{border:0}
+.hidden{display:none!important}.hint{padding:11px;border-radius:10px;background:#222a35;color:#d3dce7;font-size:13px;margin:10px 0}
+footer{position:fixed;bottom:0;left:0;right:0;background:#151a21ee;backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:10px max(14px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom));z-index:6}
+.footinner{max-width:760px;margin:auto;display:flex;gap:8px}.footinner button{flex:1}
+label{font-size:13px;color:var(--muted)}select{width:100%;margin-top:5px}
+@media(min-width:600px){.testgrid{grid-template-columns:repeat(8,1fr)}.screen{height:300px}}
+</style>
+</head>
+<body>
+<header><div class="headrow"><div><div class="brand">CELLAIRIS</div><h1>Diagnóstico de aparelhos</h1></div><span class="status" id="counter">0/20 concluídos</span></div><div class="progress"><div class="bar" id="bar"></div></div></header>
+<main>
+<p class="intro">Ferramenta local de testes. Não cadastra cliente, não salva OS e não envia resultados. O vendedor confere cada item e registra manualmente no sistema da loja.</p>
+<div class="nav" id="nav"></div>
+<section id="content"></section>
+<section class="card" id="summary"><h2>Resumo dos testes</h2><p class="desc">Marque cada item depois de conferir o resultado no aparelho.</p><div id="results"></div><div class="row" style="margin-top:12px"><button onclick="resetAll()">Reiniciar checklist</button><button onclick="window.print()">Imprimir resumo</button></div></section>
+</main>
+<footer><div class="footinner"><button id="prev" onclick="move(-1)">Anterior</button><button class="primary" id="next" onclick="move(1)">Próximo teste</button></div></footer>
+<script>
+const tests=[
+["Touchscreen","Desenhe por toda a grade. Cada quadrado tocado fica verde. Faça linhas horizontais, verticais e diagonais, incluindo bordas e cantos."],
+["Cores e pixels","Exiba as cores em tela cheia e procure manchas, linhas, pixels presos ou regiões com tonalidade diferente."],
+["Brilho e rotação","Ajuste o brilho do aparelho do mínimo ao máximo. Ative a rotação automática e gire o telefone."],
+["Câmera traseira principal","Abra a câmera traseira, enquadre um objeto, toque para focar e capture uma imagem. Confira foco e imagem."],
+["Câmera ultra-wide","Selecione a lente ultra-wide (0,5x ou equivalente), quando existir. Confira imagem e foco."],
+["Teleobjetiva / macro","Teste zoom óptico, teleobjetiva e macro se o modelo possuir essas lentes. Nem todo zoom é uma lente separada."],
+["Câmera frontal","Alterne para a câmera frontal, enquadre, capture uma imagem e confira o resultado."],
+["Vídeo das câmeras","Grave um vídeo curto com as câmeras disponíveis e reproduza para conferir imagem e som."],
+["Microfone inferior","Grave sua voz falando perto da parte inferior do aparelho e reproduza a gravação."],
+["Microfones adicionais","Repita a gravação falando próximo às regiões dos microfones superiores/traseiros, quando identificáveis."],
+["Alto-falante principal","Reproduza o tom de teste e confira volume, distorção, chiados e interrupções."],
+["Auricular","Use o modo de teste auricular abaixo ou faça uma chamada de teste com autorização. Confirme o áudio no ouvido."],
+["Sensor de proximidade","Faça uma chamada de teste e aproxime a mão da parte superior da tela. A tela deve apagar. Confirmação manual."],
+["Movimento e rotação","Incline e gire o aparelho. Verifique se os dados de movimento mudam. Requer suporte do navegador."],
+["Wi-Fi","Abra as configurações, conecte a uma rede autorizada e teste a navegação."],
+["Bluetooth","Ative o Bluetooth e faça pareamento com um acessório de teste autorizado."],
+["Carregamento / porta USB","Conecte um cabo compatível. Confirme o indicador de carga, estabilidade do conector e, se possível, transferência de dados."],
+["Carregamento sem fio","Se o modelo suportar, teste em uma base compatível e confirme que iniciou a carga."],
+["Botões físicos","Teste Power, volume +, volume -, silencioso/ação e botões adicionais existentes. Confirmação manual."],
+["NFC / biometria","Quando aplicável, teste NFC e leitor biométrico/Face ID pelas funções nativas do aparelho. Confirmação manual."]
+];
+let current=0, results=Array(tests.length).fill("Pendente"), hits=new Set(), stream=null, recorder=null, chunks=[];
+const $=id=>document.getElementById(id);
+function renderNav(){ $("nav").innerHTML=tests.map((t,i)=>`<button onclick="show(${i})">${i+1}. ${t[0]}</button>`).join("");}
+function renderResults(){ $("results").innerHTML=tests.map((t,i)=>`<div class="resultline"><div><b>${i+1}. ${t[0]}</b><div class="small">${results[i]}</div></div><div class="row" style="flex:0 0 auto"><button class="good" onclick="mark(${i},'Aprovado')">✓</button><button class="bad" onclick="mark(${i},'Reprovado')">✕</button><button onclick="mark(${i},'Não testado')">—</button></div></div>`).join("");}
+function update(){let done=results.filter(x=>x!=="Pendente").length;$("counter").textContent=`${done}/${tests.length} concluídos`;$("bar").style.width=(done/tests.length*100)+"%";renderResults();}
+function show(i){current=Math.max(0,Math.min(tests.length-1,i));let t=tests[current];$("content").innerHTML=`<div class="card"><div class="small">TESTE ${current+1} DE ${tests.length}</div><h2>${t[0]}</h2><p class="desc">${t[1]}</p>${toolFor(current)}<div class="row" style="margin-top:14px"><button class="good" onclick="mark(${current},'Aprovado')">Marcar aprovado</button><button class="bad" onclick="mark(${current},'Reprovado')">Marcar reprovado</button><button onclick="mark(${current},'Não testado')">Não testado</button></div><div class="hint">O navegador tem limitações de acesso ao hardware. Alguns itens exigem confirmação manual nas configurações ou funções nativas do aparelho.</div></div>`;$("prev").disabled=current===0;$("next").textContent=current===tests.length-1?"Ver resumo":"Próximo teste";$("nav").querySelectorAll("button").forEach((b,i)=>b.style.outline=i===current?"2px solid var(--blue)":"none");}
+function toolFor(i){
+if(i===0)return `<div class="touchbox"><div class="row" style="margin:0 0 8px"><span class="small" id="touchcount">0 de 48 áreas tocadas</span><button onclick="clearTouch()">Limpar grade</button></div><div class="testgrid" id="testgrid">${Array.from({length:48},(_,n)=>`<div class="cell" data-n="${n}"></div>`).join("")}</div></div>`;
+if(i===1)return `<div class="swatches">${["#ff0000","#00d000","#005bff","#fff","#000"].map(c=>`<button class="swatch" style="background:${c}" onclick="fullColor('${c}')"></button>`).join("")}</div><button style="margin-top:8px" onclick="exitColor()">Sair da tela de cor</button><div id="colorfull" class="screen hidden"></div>`;
+if(i===2)return `<label>Brilho (o ajuste é manual nas configurações do aparelho)</label><input type="range" min="0" max="100" value="50" disabled><p class="small">Abra o painel de controle/configurações para testar brilho mínimo e máximo. Gire o aparelho para conferir a rotação.</p>`;
+if([3,4,5,6,7].includes(i))return `<button class="primary" onclick="startCamera(${i})">Abrir câmera</button> <button onclick="stopMedia()">Fechar câmera</button><div id="camarea" style="margin-top:12px"></div><p class="small">O navegador pode oferecer apenas uma lente por vez. Para selecionar todas as lentes, use o seletor abaixo quando o aparelho disponibilizar mais de uma câmera.</p><select id="cameraSelect" onchange="changeCamera(this.value)"><option value="">Câmera padrão</option></select><button style="margin-top:8px" onclick="capturePhoto()">Capturar foto</button><canvas id="photo" class="hidden"></canvas>`;
+if([8,9].includes(i))return `<button class="primary" onclick="recordAudio()">Iniciar gravação (5 segundos)</button><div id="audioarea"></div><p class="small">Permita o acesso ao microfone quando o navegador solicitar. Reproduza a gravação e escute o resultado.</p>`;
+if([10,11].includes(i))return `<button class="primary" onclick="playTone(${i===11?440:880})">Reproduzir som de teste</button><button onclick="stopTone()">Parar som</button><p class="small">Para o auricular, o navegador pode direcionar o áudio ao alto-falante. O teste definitivo deve ser feito em chamada de teste.</p>`;
+if(i===13)return `<button class="primary" onclick="startMotion()">Ler sensores de movimento</button><div id="motion" class="hint">Aguardando permissão ou leitura...</div>`;
+if([12,14,15,16,17,18,19].includes(i))return `<div class="hint">Este teste requer uma ação física ou confirmação nas funções nativas do telefone. Siga a instrução acima e marque o resultado manualmente.</div>`;
+return "";
+}
+function mark(i,v){results[i]=v;update();}
+function move(d){if(current===tests.length-1&&d>0){$("summary").scrollIntoView({behavior:"smooth"});return;}show(current+d);}
+function resetAll(){if(confirm("Apagar os resultados deste checklist?")){results=Array(tests.length).fill("Pendente");hits.clear();update();show(0);}}
+function clearTouch(){hits.clear();document.querySelectorAll(".cell").forEach(c=>c.classList.remove("hit"));$("touchcount").textContent="0 de 48 áreas tocadas";}
+function touchAt(e){let el=document.elementFromPoint(e.clientX,e.clientY);if(el&&el.classList.contains("cell")){let n=+el.dataset.n;hits.add(n);el.classList.add("hit");$("touchcount").textContent=hits.size+" de 48 áreas tocadas";}}
+document.addEventListener("pointerdown",e=>{if(e.target.closest("#testgrid")){e.preventDefault();touchAt(e);}});
+document.addEventListener("pointermove",e=>{if(e.buttons||e.pressure>0){if(e.target.closest("#testgrid")||document.elementFromPoint(e.clientX,e.clientY)?.closest("#testgrid")){e.preventDefault();touchAt(e);}}},{passive:false});
+function fullColor(c){let el=$("colorfull");el.classList.remove("hidden");el.style.position="fixed";el.style.inset="0";el.style.zIndex="20";el.style.background=c;el.textContent="Toque para sair";el.onclick=exitColor;}
+function exitColor(){let e=$("colorfull");if(e){e.classList.add("hidden");e.style.position="";}}
+async function startCamera(){try{stopMedia();let s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});stream=s;$("camarea").innerHTML='<video id="preview" autoplay playsinline></video>';$("preview").srcObject=s;let devices=await navigator.mediaDevices.enumerateDevices();let cams=devices.filter(d=>d.kind==="videoinput");$("cameraSelect").innerHTML=cams.map((d,i)=>`<option value="${d.deviceId}">${d.label||"Câmera "+(i+1)}</option>`).join("");}catch(e){$("camarea").innerHTML='<div class="hint">Não foi possível abrir a câmera: '+e.message+'. Verifique a permissão e se o site está em HTTPS.</div>';}}
+async function changeCamera(id){if(!id)return;try{stopMedia();let s=await navigator.mediaDevices.getUserMedia({video:{deviceId:{exact:id}},audio:false});stream=s;$("camarea").innerHTML='<video id="preview" autoplay playsinline></video>';$("preview").srcObject=s;}catch(e){alert("Não foi possível selecionar essa câmera: "+e.message);}}
+function capturePhoto(){let v=$("preview");if(!v||!v.videoWidth){alert("Abra a câmera primeiro.");return;}let c=$("photo");c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);let w=window.open();if(w){w.document.write('<title>Foto de teste</title><img style="max-width:100%" src="'+c.toDataURL("image/jpeg")+'">');}else alert("A captura foi realizada, mas o navegador bloqueou a nova janela.");}
+function stopMedia(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}}
+async function recordAudio(){try{let s=await navigator.mediaDevices.getUserMedia({audio:true});chunks=[];recorder=new MediaRecorder(s);recorder.ondataavailable=e=>chunks.push(e.data);recorder.onstop=()=>{let blob=new Blob(chunks,{type:recorder.mimeType||"audio/webm"});let url=URL.createObjectURL(blob);$("audioarea").innerHTML='<audio controls src="'+url+'"></audio><p class="small">Gravação pronta. Reproduza para conferir.</p>';s.getTracks().forEach(t=>t.stop());};recorder.start();$("audioarea").textContent="Gravando...";setTimeout(()=>{if(recorder&&recorder.state==="recording")recorder.stop();},5000);}catch(e){$("audioarea").textContent="Não foi possível acessar o microfone: "+e.message;}}
+let oscillator=null,audioCtx=null;
+function playTone(freq){try{stopTone();audioCtx=new (window.AudioContext||window.webkitAudioContext)();oscillator=audioCtx.createOscillator();let gain=audioCtx.createGain();oscillator.frequency.value=freq;gain.gain.value=.15;oscillator.connect(gain);gain.connect(audioCtx.destination);oscillator.start();}catch(e){alert("Áudio não disponível neste navegador.");}}
+function stopTone(){if(oscillator){try{oscillator.stop();}catch(e){}oscillator=null;}if(audioCtx){audioCtx.close();audioCtx=null;}}
+async function startMotion(){let out=$("motion");if(typeof DeviceMotionEvent==="undefined"){out.textContent="Este navegador não disponibiliza leitura de movimento.";return;}try{if(typeof DeviceMotionEvent.requestPermission==="function"){let p=await DeviceMotionEvent.requestPermission();if(p!=="granted"){out.textContent="Permissão negada.";return;}}window.addEventListener("devicemotion",e=>{let a=e.accelerationIncludingGravity||{};out.textContent=`Movimento detectado — X: ${a.x?.toFixed(2)??"—"} | Y: ${a.y?.toFixed(2)??"—"} | Z: ${a.z?.toFixed(2)??"—"}`;},{once:false});out.textContent="Mova e incline o aparelho...";}catch(e){out.textContent="Não foi possível acessar o sensor: "+e.message;}}
+renderNav();renderResults();show(0);update();
+</script>
+</body></html>
